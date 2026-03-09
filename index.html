@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>進階 BMI 健康管理儀表板</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 100%;
+            height: 12px;
+            background: #e9ecef;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .gauge-bar {
+            height: 100%;
+            width: 0%;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .suggestion-card {
+            transition: all 0.3s ease;
+        }
+
+        .btn-purple {
+            background-color: #8b5cf6;
+        }
+        .btn-purple:hover {
+            background-color: #7c3aed;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 md:p-8">
+
+    <div class="max-w-5xl w-full">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white tracking-tight drop-shadow-md">健康數據儀表板</h1>
+            <p class="text-purple-100 mt-2 text-lg">精準分析您的 BMI 並提供個人化生活建議</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- 左側：輸入區域 -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="glass-card p-8">
+                    <h2 class="text-xl font-bold text-gray-700 mb-6 flex items-center">
+                        <span class="bg-purple-600 w-2 h-6 rounded-full mr-3"></span>
+                        基本資料輸入
+                    </h2>
+                    
+                    <div class="space-y-5">
+                        <div class="input-group">
+                            <label class="block text-sm font-semibold text-gray-600 mb-2">您的年齡 (歲)</label>
+                            <input type="number" id="age" placeholder="例如: 25" 
+                                class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="input-group">
+                                <label class="block text-sm font-semibold text-gray-600 mb-2">身高 (cm)</label>
+                                <input type="number" id="height" placeholder="175" 
+                                    class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                            </div>
+                            <div class="input-group">
+                                <label class="block text-sm font-semibold text-gray-600 mb-2">體重 (kg)</label>
+                                <input type="number" id="weight" placeholder="70" 
+                                    class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-purple-500 outline-none transition-all">
+                            </div>
+                        </div>
+
+                        <button onclick="calculateBMI()" 
+                            class="w-full btn-purple text-white font-bold py-4 rounded-xl transition-all shadow-lg hover:shadow-purple-400 active:scale-95 text-lg">
+                            立即分析健康數據
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 text-sm text-gray-500">
+                    <h3 class="font-bold text-purple-700 mb-2">💡 為什麼年齡很重要？</h3>
+                    <p>不同年齡層對於脂肪比例與肌肉量的需求不同。年長者(65+)適度的體重儲備能增加抵抗力；青少年則需考慮生長發育的波動。</p>
+                </div>
+            </div>
+
+            <!-- 右側：結果與建議區域 -->
+            <div id="result-container" class="lg:col-span-7 hidden">
+                <div class="glass-card p-8 h-full">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        
+                        <!-- 分析結果 -->
+                        <div class="text-center md:text-left border-b md:border-b-0 md:border-r border-gray-100 pb-6 md:pb-0 md:pr-8">
+                            <h2 class="text-xl font-bold text-gray-700 mb-6 flex items-center justify-center md:justify-start">
+                                <span class="bg-purple-500 w-2 h-6 rounded-full mr-3"></span>
+                                計算結果
+                            </h2>
+                            
+                            <div class="mb-4">
+                                <span class="text-gray-400 text-sm">BMI 指數</span>
+                                <div id="bmi-value" class="text-6xl font-black text-purple-600 my-1">22.5</div>
+                                <div id="bmi-status" class="inline-block px-4 py-1 rounded-full text-sm font-bold mt-2">
+                                    --
+                                </div>
+                            </div>
+
+                            <div class="gauge-container my-6">
+                                <div id="gauge-bar" class="gauge-bar"></div>
+                            </div>
+                            
+                            <p id="reference-note" class="text-xs text-gray-400 leading-relaxed"></p>
+                        </div>
+
+                        <!-- 詳細建議欄 -->
+                        <div class="space-y-4">
+                            <h2 class="text-xl font-bold text-gray-700 mb-2">✨ 專業建議</h2>
+                            
+                            <!-- 體重目標 (新增) -->
+                            <div id="target-weight-card" class="suggestion-card p-4 rounded-xl bg-emerald-50 border border-emerald-100 hidden">
+                                <div class="flex items-center mb-2">
+                                    <span class="text-xl mr-2">🎯</span>
+                                    <h4 class="font-bold text-emerald-800">體重改善目標</h4>
+                                </div>
+                                <p id="target-weight-advice" class="text-sm text-emerald-700 leading-relaxed font-medium"></p>
+                            </div>
+
+                            <!-- 飲食建議 -->
+                            <div class="suggestion-card p-4 rounded-xl bg-purple-50 border border-purple-100">
+                                <div class="flex items-center mb-2">
+                                    <span class="text-xl mr-2">🥗</span>
+                                    <h4 class="font-bold text-purple-800">飲食調整建議</h4>
+                                </div>
+                                <p id="diet-advice" class="text-sm text-purple-700 leading-relaxed"></p>
+                            </div>
+
+                            <!-- 運動建議 -->
+                            <div class="suggestion-card p-4 rounded-xl bg-indigo-50 border border-indigo-100">
+                                <div class="flex items-center mb-2">
+                                    <span class="text-xl mr-2">🏃</span>
+                                    <h4 class="font-bold text-indigo-800">運動生活指引</h4>
+                                </div>
+                                <p id="exercise-advice" class="text-sm text-indigo-700 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    <div class="mt-8 p-4 bg-purple-50 bg-opacity-50 rounded-xl border border-purple-100 text-center">
+                        <p class="text-sm text-purple-600 italic">"健康不只是數字，更是一種生活的平衡狀態。"</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function calculateBMI() {
+            const ageInput = document.getElementById('age');
+            const heightInput = document.getElementById('height');
+            const weightInput = document.getElementById('weight');
+            const resultContainer = document.getElementById('result-container');
+            
+            const bmiDisplay = document.getElementById('bmi-value');
+            const statusDisplay = document.getElementById('bmi-status');
+            const dietAdvice = document.getElementById('diet-advice');
+            const exerciseAdvice = document.getElementById('exercise-advice');
+            const targetWeightCard = document.getElementById('target-weight-card');
+            const targetWeightAdvice = document.getElementById('target-weight-advice');
+            const gaugeBar = document.getElementById('gauge-bar');
+            const referenceNote = document.getElementById('reference-note');
+
+            const age = parseInt(ageInput.value);
+            const height = parseFloat(heightInput.value);
+            const weight = parseFloat(weightInput.value);
+
+            if (!age || !height || !weight || age <= 0 || height <= 0 || weight <= 0) {
+                alert("請填寫完整的年齡、身高與體重資料！");
+                return;
+            }
+
+            const h_m = height / 100;
+            const bmi = (weight / (h_m * h_m)).toFixed(1);
+
+            resultContainer.classList.remove('hidden');
+            bmiDisplay.innerText = bmi;
+
+            let status = '';
+            let colorHex = '';
+            let statusClasses = '';
+            let diet = '';
+            let exercise = '';
+            let targetMsg = '';
+            let gaugeWidth = 0;
+
+            // 計算目標體重 (以 BMI 24 為過重邊界，18.5 為過輕邊界)
+            const upperWeight = (24 * h_m * h_m).toFixed(1);
+            const lowerWeight = (18.5 * h_m * h_m).toFixed(1);
+            const idealWeight = (22 * h_m * h_m).toFixed(1);
+
+            // 判斷邏輯
+            if (age < 18) {
+                referenceNote.innerText = "18 歲以下處於發育階段，BMI 僅供參考，請結合生長曲線圖判讀。";
+                targetWeightCard.classList.add('hidden'); // 青少年不建議給予固定減重目標
+                if (bmi < 16) {
+                    status = '生長發育稍緩'; colorHex = '#EAB308'; statusClasses = 'bg-yellow-100 text-yellow-700'; gaugeWidth = 25;
+                    diet = '確保熱量攝取充足，多補充優質蛋白質（如蛋、奶、瘦肉）以支持骨骼與肌肉發育。';
+                    exercise = '建議每日 60 分鐘中度身體活動，多嘗試游泳、打球等全身性運動。';
+                } else if (bmi >= 16 && bmi < 23) {
+                    status = '生長發育正常'; colorHex = '#22C55E'; statusClasses = 'bg-green-100 text-green-700'; gaugeWidth = 50;
+                    diet = '維持均衡飲食，減少含糖飲料，多攝取深色蔬菜與原型食物。';
+                    exercise = '保持運動習慣，增加體力與協調性，對學習專注力也有幫助。';
+                } else {
+                    status = '生長發育過快'; colorHex = '#F97316'; statusClasses = 'bg-orange-100 text-orange-700'; gaugeWidth = 85;
+                    diet = '控制精緻澱粉與零食攝取，增加高纖維蔬菜，建立正確的飽足感。';
+                    exercise = '增加戶外活動時間，減少靜態 3C 使用，每天快走或騎腳踏車。';
+                }
+            } else if (age >= 65) {
+                referenceNote.innerText = "銀髮族研究顯示 BMI 維持在 22-27 能提供較佳的保護力。";
+                if (bmi < 22) {
+                    status = '體重稍輕'; colorHex = '#EAB308'; statusClasses = 'bg-yellow-100 text-yellow-700'; gaugeWidth = 35;
+                    targetMsg = `建議至少增重至 ${ (22 * h_m * h_m).toFixed(1) } kg (需增加 ${ ((22 * h_m * h_m) - weight).toFixed(1) } kg) 以提升免疫力。`;
+                    diet = '每餐需有足量蛋白質，可採「少量多餐」確保熱量達標。';
+                    exercise = '進行簡單抗阻力訓練（如彈力帶），強化肌力以預防跌倒。';
+                } else if (bmi >= 22 && bmi < 27) {
+                    status = '理想狀態'; colorHex = '#22C55E'; statusClasses = 'bg-green-100 text-green-700'; gaugeWidth = 55;
+                    targetMsg = "您的體重非常理想，請繼續維持！";
+                    diet = '維持目前飲食習慣，多喝水並注意鈣質與維生素 D 補充。';
+                    exercise = '持續快走、太極拳或水中有氧，維持關節靈活度。';
+                } else {
+                    status = '體重偏高'; colorHex = '#EF4444'; statusClasses = 'bg-red-100 text-red-700'; gaugeWidth = 85;
+                    targetMsg = `建議微調體重至 ${ (27 * h_m * h_m).toFixed(1) } kg 以下 (約減輕 ${ (weight - (27 * h_m * h_m)).toFixed(1) } kg)。`;
+                    diet = '採取低油、低鹽飲食，避免高熱量補品，減輕心血管負擔。';
+                    exercise = '建議從散步或游泳開始，避免高衝擊運動損傷膝關節。';
+                }
+            } else {
+                referenceNote.innerText = "成年人健康範圍為 18.5 ≤ BMI < 24。";
+                if (bmi < 18.5) {
+                    status = '體重過輕'; colorHex = '#EAB308'; statusClasses = 'bg-yellow-100 text-yellow-700'; gaugeWidth = 25;
+                    targetMsg = `距離健康低標還差 ${ (lowerWeight - weight).toFixed(1) } kg，加油！`;
+                    diet = '每日攝取量應高於基礎代謝率。增加健康油脂（堅果、酪梨）攝取。';
+                    exercise = '以重量訓練為主，有氧為輔，幫助體重轉化為肌肉。';
+                } else if (bmi >= 18.5 && bmi < 24) {
+                    status = '健康體重'; colorHex = '#22C55E'; statusClasses = 'bg-green-100 text-green-700'; gaugeWidth = 50;
+                    targetMsg = `您的理想體重中位數約為 ${idealWeight} kg，目前狀態非常棒！`;
+                    diet = '採取 211 餐盤，多攝取原型食物並維持代謝。';
+                    exercise = '每週達成 150 分鐘中強度運動，結合重訓維持肌肉量。';
+                } else if (bmi >= 24 && bmi < 27) {
+                    status = '體重過重'; colorHex = '#F97316'; statusClasses = 'bg-orange-100 text-orange-700'; gaugeWidth = 75;
+                    targetMsg = `再減輕 ${ (weight - upperWeight).toFixed(1) } kg 即可回到健康範圍！`;
+                    diet = '戒掉含糖飲料與宵夜。減少精緻醣類攝取。';
+                    exercise = '增加高強度間歇運動（HIIT），每日步數目標 8000 步。';
+                } else {
+                    status = '肥胖'; colorHex = '#EF4444'; statusClasses = 'bg-red-100 text-red-700'; gaugeWidth = 100;
+                    targetMsg = `首要目標是減輕 ${ (weight - upperWeight).toFixed(1) } kg 以脫離肥胖區間。`;
+                    diet = '嚴格控制總熱量，建議記錄飲食，蔬菜佔餐盤一半以上。';
+                    exercise = '持續有氧運動以減脂，每週至少 5 天，並諮詢專業教練。';
+                }
+            }
+
+            // 更新 UI
+            statusDisplay.innerText = status;
+            statusDisplay.className = `inline-block px-4 py-1 rounded-full text-sm font-bold mt-2 ${statusClasses}`;
+            dietAdvice.innerText = diet;
+            exerciseAdvice.innerText = exercise;
+            
+            if (targetMsg && age >= 18) {
+                targetWeightCard.classList.remove('hidden');
+                targetWeightAdvice.innerText = targetMsg;
+            } else {
+                targetWeightCard.classList.add('hidden');
+            }
+
+            gaugeBar.style.width = `${gaugeWidth}%`;
+            gaugeBar.style.backgroundColor = colorHex;
+
+            setTimeout(() => {
+                resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        document.addEventListener('keypress', (e) => { if (e.key === 'Enter') calculateBMI(); });
+    </script>
+</body>
+</html>
